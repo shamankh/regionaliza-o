@@ -1,0 +1,320 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Missão Geográfica</title>
+
+<style>
+body{
+font-family:Arial;
+margin:0;
+background:#eef2ff;
+text-align:center;
+}
+
+header{
+background:#1e3a8a;
+color:white;
+padding:12px;
+font-size:22px;
+}
+
+.page{
+display:none;
+padding:15px;
+}
+
+.active{
+display:block;
+}
+
+.palette button{
+width:40px;
+height:40px;
+border:none;
+margin:5px;
+cursor:pointer;
+}
+
+button{
+padding:10px 20px;
+margin:10px;
+font-size:16px;
+cursor:pointer;
+}
+
+.map-container{
+position:relative;
+display:inline-block;
+width:100%;
+max-width:800px;
+}
+
+.map-container img{
+width:100%;
+}
+
+canvas{
+position:absolute;
+top:0;
+left:0;
+}
+
+.compare{
+display:flex;
+flex-wrap:wrap;
+justify-content:center;
+gap:10px;
+}
+
+.compare img{
+width:48%;
+border:2px solid #333;
+}
+
+footer{
+margin-top:20px;
+padding:12px;
+background:#1e3a8a;
+color:white;
+font-size:14px;
+}
+</style>
+</head>
+
+<body>
+
+<header>MISSÃO GEOGRÁFICA</header>
+
+<!-- FASE 1 -->
+<div class="page active" id="p1">
+
+<h3>Fase 1 – Crie sua Regionalização</h3>
+
+<div class="palette">
+<button style="background:green" onclick="setColor('green')"></button>
+<button style="background:blue" onclick="setColor('blue')"></button>
+<button style="background:red" onclick="setColor('red')"></button>
+<button style="background:yellow" onclick="setColor('yellow')"></button>
+<button style="background:orange" onclick="setColor('orange')"></button>
+</div>
+
+<p>Pinte o mapa conforme o critério do desafio.</p>
+
+<div class="map-container">
+<img id="mapa" src="mapabrasil.jpg">
+<canvas id="paint"></canvas>
+</div>
+
+<br>
+<input id="codigo" placeholder="Digite o código">
+<br>
+<button onclick="checkCode()">Próxima etapa</button>
+
+</div>
+
+
+<!-- FASE 2 -->
+<div class="page" id="p2">
+
+<h3>Jogo dos 7 erros</h3>
+<p>Toque nos alvos onde estão os erros.</p>
+
+<div class="compare">
+
+<img src="imagem1.jpg">
+
+<div style="position:relative;width:48%">
+<img id="imgErro" src="imagem2.jpg" style="width:100%">
+<canvas id="clickLayer"></canvas>
+</div>
+
+</div>
+
+<p>Erros encontrados: <span id="contador">0</span>/7</p>
+
+</div>
+
+
+<!-- FASE 3 -->
+<div class="page" id="p3">
+
+<h3>Curiosidade ao longo do tempo</h3>
+
+<div class="compare">
+<img src="imagem3.jpg">
+<img src="imagem4.jpg">
+</div>
+
+<p>Observe como a regionalização mudou entre 1940 e 2010.</p>
+
+</div>
+
+
+<footer>
+Professor Me. Christopher De Andrade Cardoso  
+<br>
+Site https://www.youtube.com/@razoesfilosoficas
+</footer>
+
+
+<script>
+
+/* NAVEGAÇÃO */
+
+let page=1
+
+function goPage(n){
+document.getElementById("p"+page).classList.remove("active")
+page=n
+document.getElementById("p"+page).classList.add("active")
+}
+
+/* CÓDIGO */
+
+function checkCode(){
+let code=document.getElementById("codigo").value
+if(code==="00"){
+goPage(2)
+}else{
+alert("Código incorreto")
+}
+}
+
+/* MAPA PINTURA */
+
+const canvas=document.getElementById("paint")
+const ctx=canvas.getContext("2d")
+const img=document.getElementById("mapa")
+
+let painting=false
+let color="green"
+
+function setColor(c){
+color=c
+}
+
+function ajustarCanvas(){
+canvas.width=img.clientWidth
+canvas.height=img.clientHeight
+}
+
+img.onload=ajustarCanvas
+window.onresize=ajustarCanvas
+
+function draw(x,y){
+ctx.fillStyle=color
+ctx.beginPath()
+ctx.arc(x,y,12,0,Math.PI*2)
+ctx.fill()
+}
+
+canvas.addEventListener("mousedown",()=>painting=true)
+canvas.addEventListener("mouseup",()=>painting=false)
+
+canvas.addEventListener("mousemove",(e)=>{
+if(!painting)return
+let rect=canvas.getBoundingClientRect()
+draw(e.clientX-rect.left,e.clientY-rect.top)
+})
+
+canvas.addEventListener("touchstart",()=>painting=true)
+canvas.addEventListener("touchend",()=>painting=false)
+
+canvas.addEventListener("touchmove",(e)=>{
+if(!painting)return
+let rect=canvas.getBoundingClientRect()
+let t=e.touches[0]
+draw(t.clientX-rect.left,t.clientY-rect.top)
+})
+
+/* JOGO DOS 7 ERROS */
+
+const clickCanvas=document.getElementById("clickLayer")
+const cctx=clickCanvas.getContext("2d")
+const imgErro=document.getElementById("imgErro")
+
+let acertos=0
+let encontrados=[false,false,false,false,false,false,false]
+
+const areas=[
+{hitX:0.50,hitY:0.03,drawX:0.50,drawY:0.03},
+{hitX:0.62,hitY:0.24,drawX:0.60,drawY:0.25},
+{hitX:0.46,hitY:0.30,drawX:0.47,drawY:0.32},
+{hitX:0.60,hitY:0.48,drawX:0.58,drawY:0.48},
+{hitX:0.33,hitY:0.83,drawX:0.33,drawY:0.85},
+{hitX:0.15,hitY:0.73,drawX:0.18,drawY:0.75},
+{hitX:0.25,hitY:0.58,drawX:0.26,drawY:0.60}
+]
+
+function ajustarClick(){
+clickCanvas.width=imgErro.clientWidth
+clickCanvas.height=imgErro.clientHeight
+}
+
+imgErro.onload=ajustarClick
+window.addEventListener("resize",ajustarClick)
+
+function verificar(px,py){
+
+let w=clickCanvas.width
+let h=clickCanvas.height
+
+areas.forEach((a,i)=>{
+
+if(encontrados[i]) return
+
+let hitX=a.hitX*w
+let hitY=a.hitY*h
+
+let drawX=a.drawX*w
+let drawY=a.drawY*h
+
+let r=70
+
+let dist=Math.sqrt((px-hitX)*(px-hitX)+(py-hitY)*(py-hitY))
+
+if(dist<r){
+
+encontrados[i]=true
+acertos++
+
+document.getElementById("contador").innerText=acertos
+
+cctx.strokeStyle="lime"
+cctx.lineWidth=6
+
+cctx.beginPath()
+cctx.arc(drawX,drawY,45,0,Math.PI*2)
+cctx.stroke()
+
+if(acertos===7){
+setTimeout(()=>{
+alert("🎉 Parabéns! Você encontrou todos os erros!")
+goPage(3)
+},300)
+}
+
+}
+
+})
+
+}
+
+clickCanvas.addEventListener("mousedown",(e)=>{
+let rect=clickCanvas.getBoundingClientRect()
+verificar(e.clientX-rect.left,e.clientY-rect.top)
+})
+
+clickCanvas.addEventListener("touchstart",(e)=>{
+let rect=clickCanvas.getBoundingClientRect()
+let t=e.touches[0]
+verificar(t.clientX-rect.left,t.clientY-rect.top)
+})
+
+</script>
+
+</body>
+</html>
